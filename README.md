@@ -2,13 +2,23 @@
 
 Cuatro apps para creadores de contenido de videojuegos, en un solo lugar. Gratis, de código abierto y, una vez descargados los componentes, funcionan en tu computadora sin internet.
 
-## Quién lo hizo
+## 🎄 Un regalo de Navidad, de mí para ustedes
 
-Soy **ArbeyRR** y tengo un canal de YouTube donde se crea contenido de videojuegos. Si te interesa, ahí te espero.
+Soy **ArbeyRR** y hago contenido de videojuegos en YouTube: **[youtube.com/@ArbeyRr](https://www.youtube.com/@ArbeyRr)**. Si te late, ahí te espero.
 
-Este proyecto se hizo para mis seguidores que quieran cumplir su sueño de crear contenido. Disfrútenlo, y si les sirve de algo, sáquenle todo el provecho que puedan: yo no les pido nada. Aprovéchenlo machín.
+Esto lo hice con todo el cariño del mundo para mi gente, para los que me han acompañado y traen en la cabeza el sueño de crear contenido. Sé que empezar cuesta: las horas editando, pensar el título, hacer la miniatura, y a veces sentir que nadie te ve. Ojalá estas herramientas te quiten un poco de ese peso y te dejen más tiempo para lo bonito, que es jugar, contar algo y divertirte.
 
-**Nexo no va a tener desarrollo posterior.** No me dedico a programar, así que no habrá actualizaciones ni soporte.
+¿No eres seguidor mío? No importa: **tú también eres bienvenido**. Úsala con toda confianza.
+
+No les pido nada. Si les sirve de algo, sáquenle todo el provecho que puedan y aprovéchenla machín. Y si algún día tu primer video pega, o simplemente te animas a subirlo, con eso este regalo ya valió la pena.
+
+**¡Feliz Navidad! 🎁** Nunca suelten ese sueño.
+
+## 🔧 Si algún día se rompe
+
+Nexo **no va a tener desarrollo posterior**: no me dedico a esto, así que no habrá actualizaciones ni soporte. Con el tiempo es probable que algo deje de funcionar (cambia Windows, cambia un enlace de descarga, sale una tarjeta nueva).
+
+Para eso es de **código abierto**: pueden copiarlo, arreglarlo, ajustarlo a su gusto y **actualizar los modelos de IA** por otros mejores conforme vayan saliendo. Las descargas de la IA están definidas en [`apps/encuadre/ia_local.py`](apps/encuadre/ia_local.py) y [`comun/nexo_descargas.py`](comun/nexo_descargas.py). Es suyo; háganlo crecer.
 
 ## Qué contiene
 
