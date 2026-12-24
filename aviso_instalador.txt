@@ -1,0 +1,11 @@
+NEXO - ANTES DE INSTALAR
+
+Requisitos mínimos: Windows 10 u 11 de 64 bits, 32 GB de RAM y tarjeta de video NVIDIA o AMD de 8 GB.
+Solo se ha probado con una RTX 4060 Ti; no se han hecho pruebas con otras tarjetas (tampoco AMD).
+
+Este instalador es ligero: la inteligencia artificial y demás componentes (unos 26 GB) se descargan
+la primera vez que abras Nexo, desde sus sitios oficiales. Deja libres al menos 35 GB en el disco donde lo instales.
+
+Nexo es gratis y de código abierto. Cada componente conserva su licencia. Se entrega sin garantía:
+lo usas bajo tu responsabilidad, igual que lo que descargues, crees o publiques con él.
+No cargues estilos (.chispa) de desconocidos: pueden ejecutar código en tu computadora.

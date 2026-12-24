@@ -1,0 +1,12 @@
+pyinstaller==6.22.3
+pywebview==6.2.1
+customtkinter==6.0.0
+tkinterdnd2==0.7.0
+PyAudioWPatch==0.2.12.9
+numpy
+# Chispa (ver también apps/chispa/requirements.txt)
+PySide6
+faster-whisper
+opencv-python<5
+scikit-learn==1.9.1
+imageio-ffmpeg

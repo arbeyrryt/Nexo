@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nexo</title>
+<style>
+  :root { --fondo:#0b0b10; --panel:#14141c; --borde:#23232f; --texto:#ecebf2; --suave:#9a99a8; --barra:46px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; background:var(--fondo); color:var(--texto); font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;
+               overflow:hidden; user-select:none; }
+
+  /* ---------- barra de pestañas ---------- */
+  #barra { height:var(--barra); display:flex; align-items:center; gap:6px; padding:0 10px; background:#0f0f15;
+           border-bottom:1px solid var(--borde); position:relative; z-index:5; }
+  #btn-inicio { display:flex; align-items:center; gap:8px; height:34px; padding:0 12px 0 6px; border-radius:10px; cursor:pointer;
+                font-weight:700; letter-spacing:.3px; transition:background .2s; }
+  #btn-inicio img { width:24px; height:24px; }
+  #btn-inicio:hover, #btn-inicio.activo { background:#1d1d29; }
+  .sep { width:1px; height:22px; background:var(--borde); margin:0 4px; }
+  #pestanas { display:flex; gap:6px; overflow-x:auto; flex:1; scrollbar-width:none; }
+  .pestana { --c:#888; display:flex; align-items:center; gap:8px; height:34px; padding:0 8px 0 10px; border-radius:10px; cursor:pointer;
+             background:#15151d; border:1px solid transparent; white-space:nowrap; font-size:13.5px; position:relative;
+             animation:entraPestana .35s cubic-bezier(.2,.9,.3,1.2); transition:background .2s, border-color .2s; }
+  .pestana:hover { background:#1c1c27; }
+  .pestana.activa { background:#1f1f2c; border-color:color-mix(in srgb, var(--c) 55%, transparent); }
+  .pestana.activa::after { content:""; position:absolute; left:12px; right:12px; bottom:-7px; height:3px; border-radius:3px;
+                           background:var(--c); box-shadow:0 0 12px var(--c); }
+  .pestana img { width:20px; height:20px; border-radius:5px; }
+  .pestana .punto { width:7px; height:7px; border-radius:50%; background:var(--c); }
+  .pestana .punto.abriendo { animation:latido 1s infinite; }
+  .pestana .punto.bandeja { background:#666; }
+  .pestana .punto.error { background:#ff4d4d; }
+  .pestana .x { width:22px; height:22px; border-radius:6px; display:grid; place-items:center; color:var(--suave); font-size:15px; }
+  .pestana .x:hover { background:#2c2c3a; color:#fff; }
+  @keyframes entraPestana { from { opacity:0; transform:translateY(-6px) scale(.9); } }
+  @keyframes latido { 50% { opacity:.25; } }
+
+  /* ---------- inicio ---------- */
+  #contenido { position:absolute; top:var(--barra); left:0; right:0; bottom:0; }
+  #inicio { position:absolute; inset:0; overflow:auto; display:flex; flex-direction:column; align-items:center; padding:6vh 4vw;
+            transition:opacity .35s, transform .35s; }
+  #inicio.oculto { opacity:0; transform:scale(.97); pointer-events:none; }
+  .fondo-vivo { position:fixed; inset:0; z-index:-1; overflow:hidden; }
+  .fondo-vivo i { position:absolute; width:46vw; height:46vw; border-radius:50%; filter:blur(90px); opacity:.18; animation:flota 22s ease-in-out infinite; }
+  .fondo-vivo i:nth-child(1) { background:#7c5cff; left:-10vw; top:-15vw; }
+  .fondo-vivo i:nth-child(2) { background:#24c8ff; right:-12vw; top:10vh; animation-delay:-7s; }
+  .fondo-vivo i:nth-child(3) { background:#ff5c8a; left:25vw; bottom:-25vw; animation-delay:-14s; }
+  @keyframes flota { 50% { transform:translate(4vw,3vw) scale(1.1); } }
+  header { text-align:center; margin-bottom:5vh; animation:sube .6s ease both; }
+  header img { width:84px; height:84px; filter:drop-shadow(0 10px 30px #7c5cff66); }
+  header h1 { font-size:46px; font-weight:800; letter-spacing:1px; margin-top:10px;
+              background:linear-gradient(90deg,#b9a8ff,#7fe3ff); -webkit-background-clip:text; color:transparent; }
+  header p { color:var(--suave); font-size:16px; margin-top:4px; }
+  #rejilla { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 290px)); width:100%; max-width:1240px; gap:22px; justify-content:center; }
+  .tarjeta { --c:#888; position:relative; background:linear-gradient(160deg,#181822,#111118); border:1px solid var(--borde);
+             border-radius:22px; padding:26px 22px 22px; cursor:pointer; overflow:hidden; animation:sube .55s ease both;
+             transition:transform .25s cubic-bezier(.2,.9,.3,1.3), border-color .25s, box-shadow .25s; }
+  .tarjeta::before { content:""; position:absolute; inset:0; background:radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--c) 30%, transparent), transparent 60%);
+                     opacity:.55; transition:opacity .25s; }
+  .tarjeta:hover { transform:translateY(-6px) scale(1.02); border-color:color-mix(in srgb, var(--c) 60%, transparent);
+                   box-shadow:0 18px 50px -12px color-mix(in srgb, var(--c) 55%, transparent); }
+  .tarjeta:hover::before { opacity:1; }
+  .tarjeta:active { transform:scale(.98); }
+  .tarjeta > * { position:relative; }
+  .tarjeta img { width:72px; height:72px; border-radius:18px; filter:drop-shadow(0 8px 18px #0008); transition:transform .3s; }
+  .tarjeta:hover img { transform:rotate(-4deg) scale(1.08); }
+  .tarjeta h2 { font-size:21px; margin-top:16px; }
+  .tarjeta p { color:var(--suave); font-size:13.5px; margin-top:6px; line-height:1.4; min-height:38px; }
+  .tarjeta .marca { position:absolute; top:16px; right:16px; font-size:11.5px; padding:4px 9px; border-radius:20px; background:#ffffff14;
+                    color:#ddd; display:none; }
+  .tarjeta .marca.si { display:block; }
+  .tarjeta .marca.si::before { content:"●"; color:var(--c); margin-right:5px; }
+  @keyframes sube { from { opacity:0; transform:translateY(16px); } }
+  footer { margin-top:auto; padding-top:5vh; color:#5e5d6b; font-size:12.5px; text-align:center; }
+
+  /* ---------- botones Avisos / Espacio ---------- */
+  #herr { display:flex; gap:6px; margin-left:auto; }
+  .herr { display:flex; align-items:center; gap:7px; height:34px; padding:0 12px; border-radius:10px; cursor:pointer; font-size:13.5px;
+          color:var(--suave); transition:background .2s, color .2s; position:relative; }
+  .herr:hover, .herr.activo { background:#1d1d29; color:var(--texto); }
+  .herr .num { min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#d9404a; color:#fff; font-size:11px; font-weight:700;
+               display:none; place-items:center; }
+  .herr .num.si { display:grid; }
+
+  /* ---------- paneles Avisos y Espacio ---------- */
+  .vista { position:absolute; inset:0; overflow:auto; padding:4vh 4vw 6vh; display:none; z-index:1; animation:sube .35s ease both; }
+  .vista.ver { display:block; }
+  .vista .cab { display:flex; align-items:center; gap:12px; max-width:1100px; margin:0 auto 6px; }
+  .vista h2 { font-size:28px; font-weight:800; }
+  .vista .sub { max-width:1100px; margin:0 auto 18px; color:var(--suave); font-size:14px; line-height:1.5; }
+  .vista .cab .sp { flex:1; }
+  .vista .lista { max-width:1100px; margin:0 auto; display:flex; flex-direction:column; gap:10px; user-select:text; }
+  .vacio { text-align:center; color:var(--suave); padding:50px 0; font-size:15px; }
+  .aviso { background:var(--panel); border:1px solid var(--borde); border-left:4px solid #e8b04b; border-radius:12px; padding:12px 16px; }
+  .aviso.error { border-left-color:#ff4d4d; }
+  .aviso .fila { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .aviso .app { font-weight:700; font-size:13px; padding:2px 10px; border-radius:20px; background:#ffffff14; }
+  .aviso .nivel { font-size:12px; color:#e8b04b; }
+  .aviso.error .nivel { color:#ff7a7a; }
+  .aviso .veces { font-size:12px; color:var(--suave); }
+  .aviso .cuando { margin-left:auto; font-size:12px; color:var(--suave); }
+  .aviso .msg { margin-top:7px; font-size:14px; line-height:1.45; word-break:break-word; }
+  .aviso details { margin-top:6px; color:var(--suave); font-size:12.5px; }
+  .aviso summary { cursor:pointer; }
+  .aviso pre { white-space:pre-wrap; word-break:break-word; margin-top:6px; font-family:Consolas,monospace; font-size:12px; }
+  .aviso .arch { margin-top:6px; font-size:12px; color:#6f6e7d; }
+  .cats { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; user-select:text; }
+  .cat { background:var(--panel); border:1px solid var(--borde); border-radius:18px; padding:20px 22px; }
+  .cat h3 { font-size:18px; }
+  .cat .d { color:var(--suave); font-size:13px; margin-top:2px; }
+  .cat .grande { font-size:34px; font-weight:800; margin-top:10px; background:linear-gradient(90deg,#b9a8ff,#7fe3ff); -webkit-background-clip:text; color:transparent; }
+  .cat .grande.espera { background:none; color:var(--suave); font-size:20px; font-weight:600; }
+  .cat .barra { height:6px; border-radius:6px; background:#ffffff14; margin-top:8px; overflow:hidden; }
+  .cat .barra i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#7c5cff,#24a8ff); }
+  .cat .it { display:flex; justify-content:space-between; gap:12px; font-size:13px; margin-top:8px; color:#c8c7d4; }
+  .cat .it span:last-child { color:var(--suave); white-space:nowrap; }
+  .cat .it.no { color:#6f6e7d; }
+  @media (max-width:900px) { .cats { grid-template-columns:1fr; } }
+
+  /* ---------- transicion de entrada ---------- */
+  #transicion { position:absolute; inset:0; display:none; place-items:center; overflow:hidden; z-index:3; }
+  #transicion.ver { display:grid; }
+  #transicion .velo { position:absolute; inset:0; background:radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c) 45%, #0b0b10) 0%, #0b0b10 65%);
+                      animation:velo .7s ease both; }
+  #transicion .centro { position:relative; text-align:center; }
+  #transicion .aro { position:absolute; left:50%; top:66px; width:132px; height:132px; margin:-66px 0 0 -66px; border-radius:50%;
+                     border:2px solid var(--c); animation:aro 1.4s ease-out infinite; opacity:0; }
+  #transicion .aro.b { animation-delay:.45s; }
+  #transicion img { width:132px; height:132px; border-radius:32px; animation:icono .75s cubic-bezier(.2,1.2,.3,1) both;
+                    filter:drop-shadow(0 20px 60px color-mix(in srgb, var(--c) 70%, transparent)); }
+  #transicion h2 { font-size:34px; margin-top:26px; animation:sube .5s .15s ease both; }
+  #transicion p { color:#c8c7d4; margin-top:8px; font-size:15px; min-height:22px; animation:sube .5s .25s ease both; }
+  #transicion .carga { width:240px; height:4px; border-radius:4px; background:#ffffff1a; margin:22px auto 0; overflow:hidden; animation:sube .5s .3s ease both; }
+  #transicion .carga i { display:block; height:100%; width:40%; border-radius:4px; background:var(--c); animation:carga 1.1s ease-in-out infinite; }
+  #transicion.rapida .velo { animation-duration:.25s; }
+  #transicion.rapida img { width:96px; height:96px; animation-duration:.3s; }
+  #transicion.rapida .aro, #transicion.rapida h2, #transicion.rapida p, #transicion.rapida .carga { display:none; }
+  #transicion.sale { animation:sale .35s ease forwards; }
+  @keyframes velo { from { opacity:0; transform:scale(1.15); } }
+  @keyframes icono { from { opacity:0; transform:scale(.4) rotate(-12deg); } }
+  @keyframes aro { 0% { opacity:.8; transform:scale(.9); } 100% { opacity:0; transform:scale(2.1); } }
+  @keyframes carga { 0% { transform:translateX(-110%); } 100% { transform:translateX(260%); } }
+  @keyframes sale { to { opacity:0; } }
+
+  /* ---------- paneles (segundo plano / error) y dialogo de salida ---------- */
+  .panel { position:absolute; inset:0; display:none; place-items:center; z-index:2; background:var(--fondo); }
+  .panel.ver { display:grid; }
+  .caja { text-align:center; max-width:560px; padding:34px; border-radius:22px; background:var(--panel); border:1px solid var(--borde); }
+  .caja img { width:84px; height:84px; border-radius:20px; }
+  .caja h3 { font-size:22px; margin-top:14px; }
+  .caja p { color:var(--suave); margin-top:10px; line-height:1.5; }
+  .botones { display:flex; gap:10px; justify-content:center; margin-top:22px; }
+  button { font:inherit; font-size:14px; border:0; border-radius:11px; padding:10px 18px; cursor:pointer; background:#262634; color:var(--texto); }
+  button:hover { background:#30303f; }
+  button.fuerte { background:linear-gradient(90deg,#7c5cff,#24a8ff); font-weight:600; }
+  button.peligro { background:#d9404a; font-weight:600; }
+  #salir { position:fixed; inset:0; background:#000a; display:none; place-items:center; z-index:20; backdrop-filter:blur(6px); }
+  #salir.ver { display:grid; animation:sube .25s ease; }
+  #comp { position:fixed; inset:0; background:#000c; display:none; place-items:center; z-index:15; backdrop-filter:blur(6px); }
+  #comp.ver { display:grid; }
+  #comp .caja { max-width:640px; width:92vw; max-height:92vh; overflow:auto; text-align:left; }
+  #comp label { display:flex; gap:12px; align-items:flex-start; background:#1b1b26; border-radius:12px; padding:12px 14px; margin-top:10px; }
+  #comp label b { display:block; } #comp label small { color:var(--suave); }
+  #comp label .p { margin-left:auto; white-space:nowrap; color:var(--suave); }
+  #comp .barra { height:8px; border-radius:8px; background:#ffffff1a; margin-top:14px; overflow:hidden; }
+  #comp .barra i { display:block; height:100%; width:0; background:linear-gradient(90deg,#7c5cff,#24a8ff); }
+</style>
+</head>
+<body>
+<div class="fondo-vivo"><i></i><i></i><i></i></div>
+
+<div id="barra">
+  <div id="btn-inicio" class="activo" title="Inicio"><img src="iconos/nexo.png" alt=""><span>Nexo</span></div>
+  <div class="sep"></div>
+  <div id="pestanas"></div>
+  <div id="herr">
+    <div class="herr" id="btn-comp" title="Descargar la IA y lo demás"><span>Componentes</span></div>
+    <div class="herr" id="btn-avisos" title="Avisos y errores de tus apps"><span>Avisos</span><span class="num" id="num-avisos"></span></div>
+    <div class="herr" id="btn-espacio" title="Cuánto espacio ocupan cachés, clips y modelos"><span>Espacio</span></div>
+  </div>
+</div>
+
+<div id="contenido">
+  <section id="inicio">
+    <header>
+      <img src="iconos/nexo.png" alt="">
+      <h1>Nexo</h1>
+      <p>Tus apps en un solo lugar. Elige una para empezar.</p>
+    </header>
+    <div id="rejilla"></div>
+    <footer>Las apps abiertas siguen trabajando en segundo plano aunque cambies de pestaña.</footer>
+  </section>
+
+  <section id="vista-avisos" class="vista">
+    <div class="cab"><h2>Avisos y errores</h2><span class="sp"></span>
+      <button id="avisos-actualizar">Actualizar</button><button id="avisos-carpeta">Abrir carpeta de registros</button></div>
+    <p class="sub">Lo que falló o llamó la atención en tus apps durante los últimos 7 días (se lee de sus registros; lo repetido sale una sola vez). Solo se lee: no se borra nada.</p>
+    <div class="lista" id="lista-avisos"></div>
+  </section>
+
+  <section id="vista-espacio" class="vista">
+    <div class="cab"><h2>Espacio</h2><span class="sp"></span><button id="espacio-recalcular">Recalcular</button></div>
+    <p class="sub" id="espacio-sub">Cuánto ocupan tus cachés, clips y modelos. Solo se mide: Nexo no borra nada.</p>
+    <div class="cats" id="cats-espacio"></div>
+  </section>
+
+  <div id="transicion"><div class="velo"></div>
+    <div class="centro"><div class="aro"></div><div class="aro b"></div><img alt="">
+      <h2></h2><p></p><div class="carga"><i></i></div></div>
+  </div>
+
+  <div id="panel-bandeja" class="panel"><div class="caja"><img alt=""><h3></h3>
+    <p>Sigue funcionando en segundo plano (normalmente con su icono junto al reloj de Windows).
+       Cuando vuelva a abrir su ventana aparecerá aquí sola.</p>
+    <div class="botones"><button class="fuerte" data-accion="inicio">Volver al inicio</button></div></div></div>
+
+  <div id="panel-error" class="panel"><div class="caja"><img alt=""><h3></h3><p class="msg"></p>
+    <div class="botones"><button class="fuerte" data-accion="reintentar">Reintentar</button>
+      <button data-accion="quitar">Cerrar pestaña</button></div></div></div>
+</div>
+
+<div id="salir"><div class="caja"><img src="iconos/nexo.png" alt=""><h3>¿Cerrar Nexo?</h3>
+  <p class="msg"></p>
+  <div class="botones"><button class="peligro" id="salir-si">Cerrar todo</button><button id="salir-no">Cancelar</button></div></div></div>
+
+<div id="comp"><div class="caja">
+  <h3>Descarga lo que falta para que Nexo funcione</h3>
+  <p>El programa no trae la inteligencia artificial para que sea ligero. Se descarga una sola vez desde sus sitios
+     oficiales; después Nexo trabaja sin internet. Requisitos mínimos: 32 GB de RAM y tarjeta NVIDIA o AMD de 8 GB.</p>
+  <div id="comp-lista"></div>
+  <p id="comp-info"></p>
+  <div class="botones"><button id="comp-dir">Cambiar carpeta…</button></div>
+  <div class="barra"><i id="comp-barra"></i></div>
+  <p id="comp-msg"></p>
+  <div class="botones"><button class="fuerte" id="comp-si">Descargar</button><button id="comp-no">Más tarde</button></div>
+</div></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+let APPS = [], A = {}, ESTADO = { activa: null, sesiones: [] }, ultimaActiva = undefined, temporizador = null, VISTA = null, tEspacio = null;
+const icono = (id) => `iconos/${id}.png`;
+
+function api() { return window.pywebview.api; }
+
+function reportarBarra() {
+  api().barra($('#barra').getBoundingClientRect().height, window.devicePixelRatio || 1);
+}
+
+function pintarRejilla() {
+  $('#rejilla').innerHTML = APPS.map((a, i) => `
+    <div class="tarjeta" data-id="${a.id}" style="--c:${a.color}; animation-delay:${0.05 * i + 0.1}s">
+      <span class="marca">Abierta</span>
+      <img src="${icono(a.id)}" alt=""><h2>${a.nombre}</h2><p>${a.desc}</p>
+    </div>`).join('');
+  document.querySelectorAll('.tarjeta').forEach((t) => t.onclick = () => abrirApp(t.dataset.id));
+}
+
+function transicion(id, rapida, mensaje) {
+  const a = A[id], t = $('#transicion');
+  clearTimeout(temporizador);
+  t.className = 'ver' + (rapida ? ' rapida' : '');
+  t.style.setProperty('--c', a.color);
+  $('img', t).src = icono(id);
+  $('h2', t).textContent = a.nombre;
+  $('p', t).textContent = mensaje || 'Abriendo…';
+  void t.offsetWidth;  // reinicia las animaciones
+}
+
+function quitarTransicion(espera = 380) {
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => {
+    const t = $('#transicion');
+    t.classList.add('sale');
+    setTimeout(() => { t.className = ''; }, 360);
+  }, espera);
+}
+
+function abrirApp(id) {
+  VISTA = null;
+  const ya = ESTADO.sesiones.find((s) => s.id === id);
+  if (ya && ya.estado !== 'error') return irA(id);
+  $('#inicio').classList.add('oculto');
+  transicion(id, false);
+  api().abrir(id);
+}
+
+function irA(id) {
+  VISTA = null;
+  if (ESTADO.activa === id) { aplicarVista(); return; }
+  $('#inicio').classList.add('oculto');
+  const s = ESTADO.sesiones.find((x) => x.id === id);
+  transicion(id, !(s && s.estado === 'abriendo'));
+  api().mostrar(id, 260);
+}
+
+function irInicio() {
+  VISTA = null;
+  aplicarVista();
+  api().inicio();
+}
+
+// ---------- paneles Avisos y Espacio (solo lectura) ----------
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function aplicarVista() {
+  const v = ESTADO.activa ? null : VISTA;
+  $('#vista-avisos').classList.toggle('ver', v === 'avisos');
+  $('#vista-espacio').classList.toggle('ver', v === 'espacio');
+  $('#btn-avisos').classList.toggle('activo', v === 'avisos');
+  $('#btn-espacio').classList.toggle('activo', v === 'espacio');
+  $('#btn-inicio').classList.toggle('activo', !ESTADO.activa && !v);
+  if (!ESTADO.activa) $('#inicio').classList.toggle('oculto', !!v);
+  if (v !== 'espacio') { clearTimeout(tEspacio); tEspacio = null; }
+}
+
+function abrirVista(v) {
+  VISTA = v;
+  aplicarVista();
+  if (v === 'avisos') cargarAvisos();
+  if (v === 'espacio') cargarEspacio(false);
+  Promise.resolve(api().inicio()).then(() => api().vista(v));
+}
+
+function cuando(f) { return f ? f.replace(/^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d):\d\d$/, '$2/$1 $3') : ''; }
+
+async function cargarAvisos(soloNumero) {
+  let lista = [];
+  try { lista = await api().avisos(7); } catch (e) { lista = []; }
+  const errores = lista.filter((g) => g.nivel === 'error' && Date.now() - new Date(g.ultima.replace(' ', 'T')).getTime() < 864e5).length;
+  const n = $('#num-avisos');
+  n.textContent = errores; n.classList.toggle('si', errores > 0);
+  if (soloNumero) return;
+  $('#lista-avisos').innerHTML = lista.length ? lista.map((g) => `
+    <div class="aviso ${g.nivel}">
+      <div class="fila"><span class="app">${esc(g.nombre)}</span><span class="nivel">${g.nivel === 'error' ? 'Error' : 'Aviso'}</span>
+        ${g.veces > 1 ? `<span class="veces">× ${g.veces} veces</span>` : ''}<span class="cuando">${esc(cuando(g.ultima))}</span></div>
+      <div class="msg">${esc(g.mensaje)}</div>
+      ${g.detalle && g.detalle.length ? `<details><summary>Ver detalle</summary><pre>${esc(g.detalle.join('\n'))}</pre></details>` : ''}
+      <div class="arch">Registro: ${esc(g.app)} · ${esc(g.archivo)}</div>
+    </div>`).join('') : '<div class="vacio">Todo en orden: no hay avisos ni errores en los últimos 7 días.</div>';
+}
+
+function gb(b) {
+  if (b >= 1e12) return (b / 1e12).toFixed(2) + ' TB';
+  if (b >= 1e9) return (b / 1e9).toFixed(b >= 1e10 ? 1 : 2) + ' GB';
+  if (b >= 1e6) return Math.round(b / 1e6) + ' MB';
+  if (b >= 1e3) return Math.round(b / 1e3) + ' KB';
+  return b + ' B';
+}
+
+function pintarEspacio(e) {
+  const cats = e.categorias || [], max = Math.max(1, ...cats.map((c) => c.bytes));
+  $('#cats-espacio').innerHTML = cats.map((c) => `
+    <div class="cat"><h3>${esc(c.nombre)}</h3><div class="d">${esc(c.desc)}</div>
+      <div class="grande ${c.listo ? '' : 'espera'}">${c.listo ? gb(c.bytes) : 'Calculando… ' + (c.bytes ? gb(c.bytes) : '')}</div>
+      <div class="barra"><i style="width:${Math.round(100 * c.bytes / max)}%"></i></div>
+      ${c.items.map((i) => `<div class="it ${i.existe === false ? 'no' : ''}" title="${esc(i.ruta)}"><span>${esc(i.nombre)}</span>
+        <span>${i.existe === false ? 'no existe' : i.existe === null ? '…' : gb(i.bytes) + ' · ' + i.archivos.toLocaleString('es') + ' archivos'}</span></div>`).join('')}
+    </div>`).join('');
+  $('#espacio-sub').textContent = e.estado === 'calculando' ? 'Midiendo… (puede tardar un poco con carpetas grandes). Solo se mide: Nexo no borra nada.'
+    : `Medido en ${e.segundos} s. Solo se mide: Nexo no borra nada.`;
+}
+
+async function cargarEspacio(forzar) {
+  clearTimeout(tEspacio); tEspacio = null;
+  let e = null;
+  try {
+    if (forzar) await api().espacio_iniciar();
+    e = await api().espacio_estado();
+    if (e.estado === 'nada') { await api().espacio_iniciar(); e = await api().espacio_estado(); }
+  } catch (x) { return; }
+  pintarEspacio(e);
+  if (e.estado === 'calculando' && VISTA === 'espacio' && !ESTADO.activa) tEspacio = setTimeout(() => cargarEspacio(false), 900);
+}
+
+function pintarPestanas() {
+  $('#pestanas').innerHTML = ESTADO.sesiones.map((s) => {
+    const a = A[s.id];
+    return `<div class="pestana ${ESTADO.activa === s.id ? 'activa' : ''}" data-id="${s.id}" style="--c:${a.color}"
+                 title="${a.nombre}${s.estado === 'bandeja' ? ' (en segundo plano)' : ''}">
+              <img src="${icono(s.id)}" alt=""><span>${a.nombre}</span><span class="punto ${s.estado}"></span>
+              <span class="x" title="Cerrar">✕</span></div>`;
+  }).join('');
+  document.querySelectorAll('.pestana').forEach((p) => {
+    p.onclick = (e) => {
+      if (e.target.classList.contains('x')) { e.stopPropagation(); api().cerrar(p.dataset.id); return; }
+      irA(p.dataset.id);
+    };
+  });
+  $('#btn-inicio').classList.toggle('activo', !ESTADO.activa && !VISTA);
+  document.querySelectorAll('.tarjeta').forEach((t) => {
+    $('.marca', t).classList.toggle('si', ESTADO.sesiones.some((s) => s.id === t.dataset.id));
+  });
+}
+
+function pintarPaneles() {
+  const s = ESTADO.sesiones.find((x) => x.id === ESTADO.activa);
+  const pb = $('#panel-bandeja'), pe = $('#panel-error');
+  pb.classList.toggle('ver', !!s && s.estado === 'bandeja');
+  pe.classList.toggle('ver', !!s && s.estado === 'error');
+  if (s) {
+    const a = A[s.id];
+    $('img', pb).src = $('img', pe).src = icono(s.id);
+    $('h3', pb).textContent = `${a.nombre} está en segundo plano`;
+    $('h3', pe).textContent = `No se pudo abrir ${a.nombre}`;
+    $('.msg', pe).textContent = s.mensaje || '';
+  }
+}
+
+window.nexo = {
+  actualizar(st) {
+    ESTADO = st;
+    pintarPestanas();
+    pintarPaneles();
+    aplicarVista();
+    const s = st.sesiones.find((x) => x.id === st.activa);
+    if (!st.activa) {
+      if ($('#transicion').classList.contains('ver')) quitarTransicion(0);
+    } else if (s && s.estado === 'abriendo') {
+      if (!$('#transicion').classList.contains('ver')) transicion(s.id, false);
+      if (s.mensaje) $('#transicion p').textContent = s.mensaje;
+    } else if (s && s.estado === 'lista') {
+      quitarTransicion(ultimaActiva === st.activa ? 120 : 420);
+    } else {
+      quitarTransicion(0);
+    }
+    ultimaActiva = st.activa;
+  },
+  preguntarSalir() {
+    const nombres = ESTADO.sesiones.map((s) => A[s.id].nombre);
+    $('#salir .msg').textContent = nombres.length
+      ? `Se cerrarán: ${nombres.join(', ')}. Cada una se cierra normalmente (si alguna te pregunta algo, contéstale y quedará abierta por su cuenta).`
+      : 'No hay apps abiertas.';
+    $('#salir').classList.add('ver');
+  },
+};
+
+$('#btn-inicio').onclick = irInicio;
+$('#btn-avisos').onclick = () => abrirVista('avisos');
+$('#btn-espacio').onclick = () => abrirVista('espacio');
+$('#avisos-actualizar').onclick = () => cargarAvisos();
+$('#avisos-carpeta').onclick = () => api().abrir_registros();
+$('#espacio-recalcular').onclick = () => cargarEspacio(true);
+$('#salir-no').onclick = () => { $('#salir').classList.remove('ver'); api().no_salir(); };
+$('#salir-si').onclick = () => { $('#salir .msg').textContent = 'Cerrando apps…'; api().salir(); };
+document.querySelectorAll('[data-accion]').forEach((b) => b.onclick = () => {
+  const id = ESTADO.activa, acc = b.dataset.accion;
+  if (acc === 'inicio') irInicio();
+  if (acc === 'quitar') api().cerrar(id);
+  if (acc === 'reintentar') { api().cerrar(id).then(() => abrirApp(id)); }
+});
+
+// ---------- componentes (primera vez) ----------
+let tComp = null;
+const tam = (x) => (x >= 1 ? x.toFixed(1) + ' GB' : Math.round(x * 1000) + ' MB');
+
+function pintarComp(e) {
+  if (!$('#comp-lista').children.length || !e.activo) {
+    $('#comp-lista').innerHTML = e.items.map((c) => `
+      <label><input type="checkbox" value="${c.id}" ${c.listo || c.obligatorio ? 'checked disabled' : 'checked'}>
+        <span><b>${c.nombre}</b><small>${c.para}</small></span><span class="p">${c.listo ? '✔ instalado' : tam(c.gb)}</span></label>`).join('');
+  }
+  const falta = e.items.some((c) => !c.listo);
+  $('#comp-info').textContent = `Se guarda en ${e.carpeta} · libres ${e.libre_gb} GB`;
+  $('#comp-dir').style.display = e.activo || !falta ? 'none' : '';
+  $('#comp-barra').style.width = (falta ? e.pct : 100) + '%';
+  $('#comp-msg').textContent = e.error || (e.activo ? e.msg : falta ? '' : 'Todo instalado. Ya puedes usar Nexo sin internet.');
+  $('#comp-si').style.display = falta ? '' : 'none';
+  $('#comp-si').textContent = e.activo ? 'Pausar' : 'Descargar';
+  $('#comp-si').dataset.activo = e.activo ? '1' : '';
+  $('#comp-no').textContent = falta ? (e.activo ? 'Ocultar' : 'Más tarde') : 'Cerrar';
+}
+
+async function verComp(abrir) {
+  clearTimeout(tComp);
+  const e = await api().componentes();
+  if (abrir) { await api().inicio(); $('#comp').classList.add('ver'); }
+  pintarComp(e);
+  if (e.activo) tComp = setTimeout(() => verComp(false), 800);
+  return e;
+}
+
+$('#comp-dir').onclick = async () => { pintarComp(await api().carpeta_ia()); };
+$('#btn-comp').onclick = () => verComp(true);
+$('#comp-no').onclick = () => $('#comp').classList.remove('ver');
+$('#comp-si').onclick = async () => {
+  if ($('#comp-si').dataset.activo) await api().pausar_descarga();
+  else await api().descargar([...document.querySelectorAll('#comp-lista input:checked')].map((i) => i.value));
+  setTimeout(() => verComp(false), 300);
+};
+
+window.addEventListener('pywebviewready', async () => {
+  APPS = await api().apps();
+  APPS.forEach((a) => (A[a.id] = a));
+  pintarRejilla();
+  reportarBarra();
+  nexo.actualizar(await api().estado());
+  cargarAvisos(true);
+  const comp = await api().componentes();
+  if (comp.items.some((c) => !c.listo)) verComp(true);
+  try {
+    const v = await api().vista();      // la última vista que tenías (las apps las reabre Nexo por su cuenta)
+    if ((v === 'avisos' || v === 'espacio') && !ESTADO.activa) abrirVista(v);
+  } catch (e) { /* nada */ }
+});
+window.addEventListener('resize', () => window.pywebview && reportarBarra());
+</script>
+</body>
+</html>

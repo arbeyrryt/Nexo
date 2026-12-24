@@ -1,0 +1,7 @@
+apps/chispa/bin/
+__pycache__/
+*.pyc
+datos/
+IA/
+*.chispa
+

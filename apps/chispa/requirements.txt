@@ -1,0 +1,9 @@
+PySide6
+faster-whisper
+opencv-python<5
+numpy
+scikit-learn
+imageio-ffmpeg
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*
+pyinstaller
